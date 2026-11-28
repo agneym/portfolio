@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import clsx from "clsx";
 import { displayDomain, type Bookmark } from "webmarks/api";
@@ -22,6 +22,26 @@ export function BookmarkCard({
   const domain = displayDomain(bookmark.url);
   const isPending = bookmark.fetchStatus === "pending";
   const title = bookmark.title?.trim() || domain;
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const [isTitleClipped, setIsTitleClipped] = useState(false);
+
+  useEffect(() => {
+    const element = titleRef.current;
+    if (!element) return;
+
+    const update = () => {
+      setIsTitleClipped(element.scrollHeight > element.clientHeight);
+    };
+
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    // Font swaps can change wrapping without changing the clamped box size.
+    document.fonts.addEventListener("loadingdone", update);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", update);
+    };
+  }, [title]);
 
   return (
     <article
@@ -60,12 +80,15 @@ export function BookmarkCard({
             href={bookmark.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+            title={isTitleClipped ? title : undefined}
+            className="flex items-baseline gap-1 rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
           >
-            <span className="marker">{title}</span>
+            <span ref={titleRef} className="line-clamp-2 min-w-0 wrap-anywhere">
+              <span className="marker">{title}</span>
+            </span>
             <ArrowUpRight
               aria-hidden="true"
-              className="text-mod ml-1 inline h-4 w-4 align-baseline opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100"
+              className="text-mod h-4 w-4 shrink-0 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100"
             />
           </a>
         </h2>
