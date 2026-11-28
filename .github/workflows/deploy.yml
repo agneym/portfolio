@@ -61,7 +61,7 @@ jobs:
         name: Create or update preview
         run: |
           set -o pipefail
-          output="$(bunx cf previews deploy "pr-${PR_NUMBER}" --prebuilt)"
+          output="$(bunx cf previews deploy --preview-name "pr-${PR_NUMBER}" --prebuilt)"
           printf '%s\n' "$output"
           url="$(printf '%s\n' "$output" | sed -n '/^{/,$p' | jq -er '.preview_urls[0]')"
           echo "url=$url" >> "$GITHUB_OUTPUT"
